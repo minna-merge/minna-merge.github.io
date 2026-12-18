@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="みんなでマージ" />
+    <meta name="theme-color" content="#4a2f1d" />
+    <title>みんなでマージ</title>
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="apple-touch-icon" href="./assets/ui/gacha.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="./assets/main-JOJZfTGH.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-P2Xu9kJm.js">
+    <link rel="modulepreload" crossorigin href="./assets/CanvasPool-CxWesItv.js">
+    <link rel="modulepreload" crossorigin href="./assets/Filter-VhWdsLns.js">
+    <link rel="modulepreload" crossorigin href="./assets/canvasUtils-96ky4uWT.js">
+    <link rel="modulepreload" crossorigin href="./assets/Cache-DG0UxZlh.js">
+    <link rel="modulepreload" crossorigin href="./assets/device-BaIe5PYo.js">
+    <link rel="modulepreload" crossorigin href="./assets/server-code-DTdidm-X.js">
+    <link rel="modulepreload" crossorigin href="./assets/GCManagedHash-BHkG8zC1.js">
+    <link rel="modulepreload" crossorigin href="./assets/RenderTargetSystem-9gH1iJA1.js">
+    <link rel="modulepreload" crossorigin href="./assets/getTextureBatchBindGroup-Bz8u6FML.js">
+    <link rel="modulepreload" crossorigin href="./assets/GraphicsContext-CRby8oqU.js">
+    <link rel="modulepreload" crossorigin href="./assets/getTexelRangeRects-B4FJHZZo.js">
+    <link rel="stylesheet" crossorigin href="./assets/main-CjYvix45.css">
+  </head>
+  <body>
+    <div id="stage"></div>
+
+    <div id="title" class="title">
+      <!-- ロゴ「みんなでマージ」はタイトルの絵（bg/title-key.jpg、もとは assets-src/raw/title-c.png）に入っている -->
+      <div id="titleTop" class="title-top">
+        <h1 class="sr-only">みんなでマージ</h1>
+        <button id="startBtn" class="btn btn-start" type="button">はじめる</button>
+        <p id="titleMsg" class="title-msg" hidden></p>
+      </div>
+      <div id="serverCard" class="title-card server-card" hidden>
+        <h2 class="server-head">サーバーに参加</h2>
+        <ul id="serverList" class="server-list" role="status"></ul>
+        <p id="serverMsg" class="title-msg" hidden></p>
+        <button id="serverBack" class="btn btn-sub" type="button">もどる</button>
+      </div>
+      <a class="title-legal" href="./legal.html" target="_blank" rel="noopener">特定商取引法に基づく表記・利用規約</a>
+    </div>
+
+    <div id="bootLoading" class="boot-loading" role="status" hidden>
+      <div class="boot-card">
+        <div class="boot-hourglass" aria-hidden="true">⏳</div>
+        <p>ゲームを読み込み中…</p>
+      </div>
+    </div>
+
+    <div id="joinDlg" class="modal" hidden>
+      <!-- まずログイン。はじめての人は下の「アカウントを作成する」から（2026-12-10） -->
+      <form id="joinForm" class="modal-card join-card">
+        <div class="join-title" hidden><b id="joinServer"></b> に入る</div>
+        <div id="joinMode" class="join-mode">ログイン</div>
+        <label class="field">なまえ<input id="joinName" maxlength="8" autocomplete="username" /></label>
+        <p id="joinNameNote" class="join-hint" hidden>前に遊んでいた名前です。データを守るため、名前は変えられません</p>
+        <label class="field"><span id="joinPassLabel">パスワード</span><input id="joinPass" type="password" autocomplete="current-password" maxlength="13" placeholder="半角英数字 5〜13文字" /></label>
+        <label id="joinPass2Field" class="field" hidden>もう一度<input id="joinPass2" type="password" autocomplete="new-password" maxlength="13" placeholder="同じパスワードをもう一度" /></label>
+        <p id="joinErr" class="join-err" hidden></p>
+        <div class="join-btns">
+          <button id="joinCancel" class="btn btn-sub" type="button">もどる</button>
+          <button id="joinSubmit" class="btn" type="submit">入る</button>
+        </div>
+        <p id="joinNote" class="join-note">パスワードを忘れたら、サーバーの持ち主に言ってください</p>
+        <div class="join-switch">
+          <span id="joinSwitchText">はじめての人は</span>
+          <button id="joinSwitchBtn" class="btn btn-sub" type="button">アカウントを作成する</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="hud" class="hud" hidden>
+      <button id="energyBtn" class="pill pill-btn" type="button" title="ジェムでスタミナを回復">
+        <img src="assets/ui/energy.png" alt="" class="ic" />
+        <b id="energy">100</b><small id="energyCap">/100</small>
+        <small id="energyNext" class="timer"></small>
+        <span class="pill-plus">+</span>
+      </button>
+      <button id="boostBtn" class="pill pill-btn boost-btn" type="button" aria-pressed="false" title="レベル上げ: ONにすると、スタミナを2つ使って、発生器から1つ上のレベルのアイテムが出る">
+        <b class="boost-lv">Lv<span>+1</span></b><span id="boostState" class="boost-state">OFF</span>
+      </button>
+      <div class="pill">
+        <img src="assets/ui/coin.png" alt="" class="ic" />
+        <b id="coins">0</b>
+      </div>
+      <button id="gemBtn" class="pill pill-btn" type="button" title="ジェム">
+        <img src="assets/ui/gem.png" alt="" class="ic" />
+        <b id="gems">0</b>
+        <span class="pill-plus">+</span>
+      </button>
+      <div class="pill" title="赤コイン（みんなの注文の一部でもらえる）">
+        <img src="assets/ui/redcoin.png" alt="" class="ic" />
+        <b id="redCoins">0</b>
+      </div>
+      <!-- いろいろ: 押すと、アイテム・ガチャ・ザーン・取引所の丸いボタンが下に開く（2026-12-09。商店街・ショップ・ミッション・イベントは左上、友達招待は上の列へ） -->
+      <div id="moreWrap" class="more">
+        <button id="moreBtn" class="pill pill-btn more-btn" type="button" aria-expanded="false" aria-controls="morePanel">
+          <span class="more-ic"><i></i><i></i><i></i><i></i></span>
+          <b>いろいろ</b>
+          <span class="more-arrow">▼</span>
+          <span id="moreBadge" class="story-badge" hidden>!</span>
+        </button>
+        <div id="morePanel" class="more-panel" hidden>
+          <button id="itemBtn" class="pill pill-btn shop-entry" type="button" title="アイテム（カーソル・スタンプ・名前枠）">
+            <img src="assets/ui/items.png" alt="" class="ic" draggable="false" />
+            <b>アイテム</b>
+            <span id="itemBadge" class="story-badge new-badge" hidden>NEW</span>
+          </button>
+          <button id="gachaBtn" class="pill pill-btn shop-entry" type="button" title="ガチャ">
+            <img src="assets/ui/gacha.png" alt="" class="ic" />
+            <b>ガチャ</b>
+          </button>
+          <button id="kazaanBtn" class="pill pill-btn shop-entry" type="button" title="ケーキザーン（毎日もらえるコインで遊べるメダルゲーム。当たりはスタミナに交換）">
+            <img src="assets/ui/kazaan.png" alt="" class="ic" />
+            <b>ザーン</b>
+          </button>
+          <button id="shopBtn" class="pill pill-btn shop-entry" type="button" title="取引所（みんなのショップ）" hidden>
+            <img src="assets/ui/shop.png" alt="" class="ic" />
+            <b>取引所</b>
+          </button>
+          <button id="newsBtn" class="pill pill-btn shop-entry" type="button" title="お知らせ（イベント・アップデートなど）" hidden>
+            <svg class="ic" viewBox="0 0 36 36" aria-hidden="true">
+              <path d="M5 14h6l15-8v24l-15-8H5z" fill="#ff8a3d" stroke="#4a2f1d" stroke-width="2.6" stroke-linejoin="round" />
+              <path d="M9.5 22l2.2 8h5l-2.2-8" fill="#ffd36b" stroke="#4a2f1d" stroke-width="2.6" stroke-linejoin="round" />
+              <path d="M30 13.5c2 2.4 2 6.6 0 9" fill="none" stroke="#4a2f1d" stroke-width="2.6" stroke-linecap="round" />
+            </svg>
+            <b>お知らせ</b>
+            <span id="newsBadge" class="story-badge new-badge" hidden>NEW</span>
+          </button>
+        </div>
+      </div>
+      <!-- 友達招待（いろいろとメールのあいだ） -->
+      <button id="inviteBtn" class="pill pill-btn invite-btn" type="button" title="友達招待（レベル8で豪華報酬）" hidden>
+        <svg class="gift-ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="gift-box" x="3.5" y="10.5" width="17" height="11" rx="2" /><rect class="gift-lid" x="2" y="7" width="20" height="4.5" rx="1.6" /><path class="gift-band" d="M12 7 V21.5" /><path class="gift-bow" d="M12 7 C10 3.2 5.8 3.4 6.4 6 C6.8 7.4 9.6 7.2 12 7 Z M12 7 C14 3.2 18.2 3.4 17.6 6 C17.2 7.4 14.4 7.2 12 7 Z" /></svg>
+        <b>友達招待</b>
+      </button>
+      <!-- メール（いろいろと設定のあいだ）: 管理人からのメールとプレゼント -->
+      <button id="mailBtn" class="pill pill-btn mail-btn" type="button" title="管理人からのメール" hidden>
+        <svg class="mail-ic" viewBox="0 0 26 20" aria-hidden="true"><rect x="1.5" y="1.5" width="23" height="17" rx="3" /><path d="M2.5 3 L13 11 L23.5 3" /></svg>
+        <b>メール</b>
+        <span id="mailBadge" class="story-badge mail-badge" hidden>0</span>
+      </button>
+      <!-- 設定（いろいろの右） -->
+      <button id="settingsBtn" class="pill pill-btn settings-btn" type="button" title="設定" hidden>
+        <svg class="gear-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.11 9.83 L22.86 10.28 L22.86 13.72 L20.11 14.17 L19.27 16.20 L20.90 18.47 L18.47 20.90 L16.20 19.27 L14.17 20.11 L13.72 22.86 L10.28 22.86 L9.83 20.11 L7.80 19.27 L5.53 20.90 L3.10 18.47 L4.73 16.20 L3.89 14.17 L1.14 13.72 L1.14 10.28 L3.89 9.83 L4.73 7.80 L3.10 5.53 L5.53 3.10 L7.80 4.73 L9.83 3.89 L10.28 1.14 L13.72 1.14 L14.17 3.89 L16.20 4.73 L18.47 3.10 L20.90 5.53 L19.27 7.80 Z" /><circle cx="12" cy="12" r="3.4" /></svg>
+        <b>設定</b>
+      </button>
+    </div>
+    <!-- 商店街（盤面の左上の丸いボタン。上の列と重なる、せまい画面では、その下へ） -->
+    <button id="storyBtn" class="town-btn" type="button" title="商店街" hidden>
+      <img src="assets/ui/town.png" alt="" draggable="false" />
+      <b>商店街</b>
+      <span id="storyBadge" class="story-badge" hidden>!</span>
+    </button>
+    <!-- ショップ・ミッション・イベント（商店街の下にならぶ、ひとまわり小さい丸。縦長のスマホでは上の2段目へ: main.ts） -->
+    <div id="sideIcons" class="side-icons" hidden>
+      <button id="buyBtn" class="side-btn" type="button" title="ショップ（ジェム・パック・VIP）" aria-label="ショップ">
+        <img src="assets/ui/shop-bag.png" alt="" draggable="false" />
+        <b>ショップ</b>
+      </button>
+      <button id="missionBtn" class="side-btn" type="button" title="ミッション" aria-label="ミッション" hidden>
+        <img src="assets/ui/mission.png" alt="" draggable="false" />
+        <b>ミッション</b>
+        <span id="missionBadge" class="story-badge" hidden>0</span>
+      </button>
+      <!-- イベント中だけ出る（イベントの画面を開く: event-ui.ts。絵はイベントごと: missions.ts の GAME_EVENTS） -->
+      <button id="eventBtn" class="side-btn" type="button" title="イベント" aria-label="イベント" hidden>
+        <img id="eventIc" alt="" draggable="false" />
+        <b>イベント</b>
+        <span id="eventBadge" class="story-badge" hidden>0</span>
+      </button>
+    </div>
+    <!-- アイテム（いろいろの中）: カーソル・スタンプ・名前枠のどれかを選ぶ -->
+    <div id="itemModal" class="modal" hidden>
+      <div class="modal-card item-card" role="dialog" aria-modal="true" aria-labelledby="itemTitle">
+        <div class="shop-head">
+          <img class="item-head-ic" src="assets/ui/items.png" alt="" draggable="false" />
+          <b id="itemTitle">アイテム</b>
+          <button id="itemClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        </div>
+        <div class="item-choices">
+          <button id="cursorBtn" class="item-choice" type="button" title="カーソルのデコを付けかえる">
+            <img id="cursorBtnIc" src="" alt="" class="cursor-ic" draggable="false" />
+            <b>カーソル</b>
+            <small>デコを付けかえる</small>
+            <span id="cursorNew" class="story-badge new-badge" hidden>NEW</span>
+          </button>
+          <button id="stampBtn" class="item-choice" type="button" title="スタンプをセットする">
+            <img id="stampBtnIc" src="" alt="" class="stamp-ic" draggable="false" />
+            <b>スタンプ</b>
+            <small>輪にセットする</small>
+            <span id="stampNew" class="story-badge new-badge" hidden>NEW</span>
+          </button>
+          <button id="plateBtn" class="item-choice" type="button" title="名前枠を付けかえる">
+            <img id="plateBtnIc" src="" alt="" class="plate-ic" draggable="false" />
+            <b>名前枠</b>
+            <small>付けかえる</small>
+            <span id="plateNew" class="story-badge new-badge" hidden>NEW</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- スマホ・タブレット用: ワンタップでスタンプの輪を開くボタン -->
+    <button id="stampQuickBtn" class="stamp-quick-btn" type="button" title="スタンプを出す" hidden>
+      <img id="stampQuickIc" src="" alt="スタンプ" draggable="false" />
+    </button>
+
+    <div id="netStatus" class="net-status" hidden></div>
+    <canvas id="minimap" class="minimap" width="110" height="110" hidden></canvas>
+
+    <!-- 選んだアイテムの枠: 名前とレベル、ゴミ箱（Lv1）かコイン化（Lv2〜）、図鑑（i） -->
+    <div id="info" class="info" hidden>
+      <img id="infoImg" alt="" />
+      <div class="info-text">
+        <div class="info-head"><span id="infoName" class="info-name"></span><b id="infoLv" class="info-lv"></b></div>
+        <div id="infoSub" class="info-sub"></div>
+      </div>
+      <div class="info-btns">
+        <button id="refillBtn" class="btn btn-refill" type="button" hidden></button>
+        <button id="bubbleBtn" class="btn btn-refill" type="button" hidden>割る<span class="gem-price"><img src="assets/ui/gem.png" alt="ジェム" /><b id="bubbleCost"></b></span></button>
+        <button id="trashBtn" class="icon-btn btn-trash" type="button" title="ゴミ箱に入れる" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm4 2v8h1.6v-8H10Zm3.4 0v8H15v-8h-1.6Z" /></svg>
+        </button>
+        <button id="sellBtn" class="btn btn-sell" type="button" title="コインに変える" hidden>
+          <img src="assets/ui/coin.png" alt="" /><b id="sellCoins">+1</b>
+        </button>
+        <button id="bookBtn" class="icon-btn btn-book" type="button" title="この種類のアイテムを全部見る">i</button>
+      </div>
+    </div>
+    <!-- ゴミ箱・コイン化のあと少しの間だけ: 元に戻す -->
+    <div id="undoBar" class="undo-bar" hidden>
+      <span id="undoText"></span>
+      <button id="undoBtn" class="btn btn-undo" type="button">元に戻す</button>
+      <i id="undoTime" class="undo-time"></i>
+    </div>
+    <!-- 図鑑: その種類のアイテムを Lv1 から順に。見たことのない物はシルエットと「？」 -->
+    <div id="bookModal" class="modal" hidden>
+      <div class="modal-card book-card">
+        <b id="bookTitle" class="book-title"></b>
+        <button id="bookClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        <b id="bookNow" class="book-now"></b>
+        <div class="book-body">
+          <div id="bookGrid" class="book-grid"></div>
+          <div id="bookFromBox" class="book-from">
+            <b>入手方法</b>
+            <div id="bookFrom"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside id="dock" class="dock" hidden>
+      <!-- 左上: タイトルへ・レベル・オンラインの人数 -->
+      <div class="dock-top">
+        <button id="toTitle" class="to-title" type="button" hidden>タイトルへ</button>
+        <div class="pill level">
+          <span class="lv">Lv<b id="lv">1</b></span>
+          <span class="xpbar"><i id="xpfill"></i></span>
+          <img src="assets/ui/xp.png" alt="" class="ic" />
+          <span id="xpTip" class="xp-tip" role="tooltip"></span>
+        </div>
+        <div id="onlinePill" class="pill online" hidden><span class="dot"></span><b id="online">1</b><small>人</small></div>
+      </div>
+      <div class="dock-head"><b>注文</b><small id="ordersNext"></small></div>
+      <!-- みんなの共通納品（お客さんの注文で渡すと数が進む） -->
+      <div id="goalBox" class="goal-box" hidden>
+        <b>みんなの共通納品</b>
+        <div id="goalList" class="goal-list"></div>
+        <small>1つ達成ごとにオンラインの全員に<br /><img src="assets/ui/energy.png" alt="スタミナ" /> +<span id="goalEnergy"></span></small>
+      </div>
+      <div id="orders" class="orders"></div>
+      <!-- 受け取り枠: 報酬でもらったアイテム。タップでもらった順に盤面へ -->
+      <button id="inboxBtn" class="inbox-btn is-empty" type="button" title="もらったアイテム。タップすると盤面に出る">
+        <span class="inbox-slot"><img id="inboxImg" alt="" draggable="false" /></span>
+        <b id="inboxCount" class="inbox-count" hidden>0</b>
+        <span id="inboxLabel" class="inbox-label">受け取り</span>
+      </button>
+      <button id="storageBtn" class="storage-btn" data-drop="storage" type="button">
+        <img src="assets/ui/storage.png" alt="倉庫" />
+        <span>倉庫 <b id="storageCount">0/6</b></span>
+      </button>
+    </aside>
+    <!-- スマホ縦画面用: 左の注文欄を開閉して盤面を広くするつまみ -->
+    <button id="dockToggle" class="dock-toggle" type="button" aria-label="注文欄を開閉" title="注文欄を開閉">
+      <span id="dockToggleIcon">◀</span>
+      <span id="dockToggleBadge" class="dock-toggle-badge" hidden>!</span>
+    </button>
+
+    <div id="storageTray" class="tray" data-drop="storage" hidden>
+      <div class="tray-head">倉庫<small>ドラッグで出し入れできる</small></div>
+      <div id="slots" class="slots"></div>
+      <div id="slotActions" class="slot-actions" hidden>
+        <button id="slotTrash" class="icon-btn btn-trash" type="button" title="ゴミ箱に入れる" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm4 2v8h1.6v-8H10Zm3.4 0v8H15v-8h-1.6Z" /></svg>
+        </button>
+        <button id="slotSell" class="btn btn-small btn-sell" type="button" title="コインに変える" hidden>
+          <img src="assets/ui/coin.png" alt="" /><b id="slotSellCoins">+1</b>
+        </button>
+      </div>
+      <button id="expandBtn" class="btn btn-small btn-sub" type="button"></button>
+    </div>
+
+    <div id="toasts" class="toasts"></div>
+    <!-- 管理人のお知らせの帯（出しっぱなし。×で自分の画面からだけ消せる） -->
+    <div id="banner" class="banner" role="status" hidden>
+      <span class="banner-ic" aria-hidden="true">📢</span>
+      <p id="bannerText"></p>
+      <button id="bannerClose" class="banner-x" type="button" aria-label="お知らせを閉じる">×</button>
+    </div>
+
+    <div id="levelup" class="modal award-scene" data-award="level" role="dialog" aria-modal="true" aria-labelledby="awardLogo awardTitle" hidden>
+      <div class="modal-card award-card">
+        <div class="award-hero">
+          <div class="award-seal" aria-hidden="true"></div>
+          <img id="luChara" class="award-portrait" alt="" />
+          <div class="award-lettering"><img id="awardLogo" src="assets/ui/reward-level.webp" alt="レベルアップ" /></div>
+        </div>
+        <div id="awardTitle" class="lu-title"><span id="levelTitle">レベル <b id="luLevel"></b> になった！</span><span id="ordersTitle" hidden>次のお客さんが来た！</span></div>
+        <div id="luBody" class="lu-body"></div>
+        <button id="luClose" class="btn btn-big">やった！</button>
+      </div>
+    </div>
+
+    <!-- ジェムでスタミナ回復 -->
+    <div id="gemShop" class="modal" hidden>
+      <div class="modal-card gem-card">
+        <div class="gem-title">スタミナを回復</div>
+        <div class="gem-have"><img src="assets/ui/gem.png" alt="" /> 持っているジェム <b id="gemHave">0</b></div>
+        <button id="gemBuyEnergy" class="btn btn-big gem-buy" type="button">
+          <img src="assets/ui/energy.png" alt="" /> スタミナ <b id="gemEnergyAmount">+100</b>
+          <span class="gem-price"><img src="assets/ui/gem.png" alt="ジェム" /><b id="gemEnergyCost">10</b></span>
+        </button>
+        <p id="gemNote" class="gem-note">ジェムはストーリーをクリアするともらえる</p>
+        <button id="gemToShop" class="btn gem-to-shop" type="button"><img src="assets/ui/gem.png" alt="" /> ジェムを買う（ショップ）</button>
+        <button id="gemClose" class="btn btn-sub" type="button">とじる</button>
+      </div>
+    </div>
+
+    <!-- ショップ（課金）: ジェムの＋から開く。おすすめ＝永久VIP・パック / ジェム＝ジェムだけのパック -->
+    <div id="buyShop" class="modal" hidden>
+      <div class="modal-card buy-card" role="dialog" aria-modal="true" aria-labelledby="buyTitle">
+        <div class="shop-head">
+          <img src="assets/ui/gem.png" alt="" />
+          <b id="buyTitle">ショップ</b>
+          <span id="buyTestBadge" class="gem-test-badge" hidden>テストモード（請求されません）</span>
+          <button id="buyClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        </div>
+        <div class="buy-tabs" role="tablist">
+          <button class="buy-tab on" data-tab="pick" type="button" role="tab">おすすめ</button>
+          <button class="buy-tab" data-tab="gems" type="button" role="tab">ジェム</button>
+        </div>
+        <div class="buy-have"><img src="assets/ui/gem.png" alt="" /> 持っているジェム <b id="buyHave">0</b></div>
+        <div id="buyBody" class="buy-body"></div>
+        <p id="buyOff" class="buy-off" hidden>ただいま準備中です</p>
+        <label class="gem-consent">
+          <input id="buyConsent" type="checkbox" />
+          <span><a href="./legal.html" target="_blank" rel="noopener">利用規約・特定商取引法の表記</a>に同意する（18歳未満は保護者の同意が必要）</span>
+        </label>
+        <p id="buyMsg" class="gem-code-msg" hidden></p>
+      </div>
+    </div>
+
+    <div id="inviteModal" class="modal" hidden>
+      <div class="modal-card invite-card" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
+        <div class="shop-head">
+          <span style="font-size:24px">🎁</span>
+          <b id="inviteTitle">友達招待</b>
+          <button id="inviteClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        </div>
+        <div class="invite-banner">
+          <!-- Codex で描いた宣伝の絵（tools/assets/invite_jobs.mjs）。右下のあいた所に、条件を小さく重ねる -->
+          <img class="invite-banner-img" src="assets/ui/invite-banner.webp" alt="友達招待で豪華報酬！ スタミナ最大2500・赤コイン最大900・ジェム最大3000" />
+          <p id="inviteRewardDesc" class="invite-desc"></p>
+        </div>
+        <div class="invite-box">
+          <div class="invite-label">あなたの招待コード <small id="inviteStats"></small></div>
+          <div id="inviteMyCode" class="invite-code">------</div>
+          <div class="invite-copy-btns">
+            <button id="inviteCopyCode" class="btn btn-sub" type="button">コードをコピー</button>
+            <button id="inviteCopyLink" class="btn btn-big" type="button">招待リンクをコピー</button>
+          </div>
+        </div>
+        <div class="invite-box">
+          <div class="invite-label">友達の招待コードを入れる</div>
+          <div id="inviteBindForm" class="gem-redeem-row">
+            <input id="inviteInput" type="text" maxlength="16" placeholder="招待コードを入力" autocomplete="off" spellcheck="false" />
+            <button id="inviteSubmit" class="btn btn-ok" type="button">登録</button>
+          </div>
+          <p id="inviteBindStatus" class="invite-status" hidden></p>
+          <p id="inviteMsg" class="gem-code-msg" hidden></p>
+        </div>
+      </div>
+    </div>
+
+    <div id="cardModal" class="modal" hidden>
+      <div class="modal-card shop-card-box card-box ev-box" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
+        <div class="ev-top">
+          <div class="shop-head">
+            <button class="icon-btn ev-back" type="button" title="イベントの一覧にもどる" aria-label="もどる">‹</button>
+            <b>カードイベント</b>
+            <button id="cardClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+          </div>
+        </div>
+        <div class="ev-sub">
+          <b id="cardTitle">カード集め</b>
+          <span class="shop-coins cstar">★ <b id="cardStars">0</b></span>
+        </div>
+        <p id="cardPeriod" class="card-period"></p>
+        <div class="shop-tabs">
+          <button id="cardTab-mission" class="shop-tab on" type="button">ミッション</button>
+          <button id="cardTab-pack" class="shop-tab" type="button">パック</button>
+          <button id="cardTab-album" class="shop-tab" type="button">アルバム</button>
+          <button id="cardTab-trade" class="shop-tab" type="button">交換所</button>
+        </div>
+        <div id="cardBody"></div>
+      </div>
+    </div>
+    <div id="cardReveal" class="pk-stage" hidden>
+      <div class="pk-bg"></div>
+      <div class="pk-flash"></div>
+      <div class="pk-white"></div>
+      <div id="pkWaves" class="pk-waves"></div>
+      <div id="pkPack" class="pk-pack">
+        <div class="pk-rays"></div>
+        <div class="pk-glow"></div>
+        <div class="pk-tilt">
+          <div class="pk-halo"></div>
+          <div class="pk-body"></div>
+          <div class="pk-top"></div>
+          <div class="pk-sheen"></div>
+          <div class="pk-leak"></div>
+        </div>
+      </div>
+      <div id="pkSparks" class="pk-sparks"></div>
+      <p id="pkHint" class="pk-hint">パックをタップして開けよう</p>
+      <div id="cardRevealCards" class="pk-cards"></div>
+      <div class="pk-foot">
+        <b id="cardRevealTitle">パックを開けた！</b>
+        <p id="cardRevealStars"></p>
+        <button id="cardRevealOk" class="btn" type="button">OK</button>
+      </div>
+    </div>
+    <!-- イベントの一覧（横長の絵と残り時間。押すと専用の画面へ: event-ui.ts） -->
+    <div id="eventListModal" class="modal" hidden>
+      <div class="modal-card mail-box mission-box ev-list" role="dialog" aria-modal="true" aria-labelledby="eventListTitle">
+        <div class="shop-head">
+          <span class="ev-head-sp"></span>
+          <b id="eventListTitle">イベント</b>
+          <button id="eventListClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        </div>
+        <div id="eventBanners" class="ev-banners"></div>
+      </div>
+    </div>
+    <!-- クリスマスイベントの専用の画面（「‹」で一覧へ） -->
+    <div id="eventModal" class="modal" hidden>
+      <div class="modal-card mail-box mission-box ev-box" role="dialog" aria-modal="true" aria-labelledby="eventTitle">
+        <div class="ev-top">
+          <div class="shop-head">
+            <button class="icon-btn ev-back" type="button" title="イベントの一覧にもどる" aria-label="もどる">‹</button>
+            <b id="eventTitle">イベント</b>
+            <button id="eventClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+          </div>
+        </div>
+        <p id="eventNote" class="shop-note mission-note"></p>
+        <button id="eventTakeAll" class="btn mail-take-all" type="button" hidden>まとめて受け取る</button>
+        <div id="eventList" class="mail-list mission-list"></div>
+      </div>
+    </div>
+    <!-- ミッション（デイリー・ウィークリー・実績） -->
+    <div id="missionModal" class="modal" hidden>
+      <div class="modal-card mail-box mission-box" role="dialog" aria-modal="true" aria-labelledby="missionTitle">
+        <div class="shop-head">
+          <img class="mission-head-ic" src="assets/ui/mission.png" alt="" draggable="false" />
+          <b id="missionTitle">ミッション</b>
+          <button id="missionClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        </div>
+        <div class="shop-tabs">
+          <button id="missionTab-daily" class="shop-tab on" type="button">デイリー<i class="mtab-n" hidden></i></button>
+          <button id="missionTab-weekly" class="shop-tab" type="button">ウィークリー<i class="mtab-n" hidden></i></button>
+          <button id="missionTab-achieve" class="shop-tab" type="button">実績<i class="mtab-n" hidden></i></button>
+        </div>
+        <p id="missionNote" class="shop-note mission-note"></p>
+        <button id="missionTakeAll" class="btn mail-take-all" type="button" hidden>まとめて受け取る</button>
+        <div id="missionList" class="mail-list mission-list"></div>
+      </div>
+    </div>
+    <!-- 管理人からのメール -->
+    <div id="mailModal" class="modal" hidden>
+      <div class="modal-card mail-box" role="dialog" aria-modal="true" aria-labelledby="mailTitle">
+        <div class="shop-head">
+          <svg class="mail-ic mail-head-ic" viewBox="0 0 26 20" aria-hidden="true"><rect x="1.5" y="1.5" width="23" height="17" rx="3" /><path d="M2.5 3 L13 11 L23.5 3" /></svg>
+          <b id="mailTitle">メール</b>
+          <button id="mailClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        </div>
+        <div id="mailListView" class="mail-view">
+          <button id="mailTakeAll" class="btn mail-take-all" type="button" hidden>プレゼントをまとめて受け取る</button>
+          <div id="mailList" class="mail-list"></div>
+        </div>
+        <div id="mailOneView" class="mail-view" hidden>
+          <button id="mailBack" class="mail-back" type="button">← メールの一覧</button>
+          <h3 id="mailOneTitle" class="mail-one-title"></h3>
+          <small id="mailOneDate" class="mail-one-date"></small>
+          <p id="mailOneText" class="mail-one-text"></p>
+          <div id="mailOneGift" class="mail-one-gift"></div>
+        </div>
+      </div>
+    </div>
+    <!-- スタンプ: 右クリック長押しの輪にセットする -->
+    <!-- ゲームを開いたときのお知らせ（画像つき）。管理画面で作る -->
+    <div id="newsModal" class="modal" hidden>
+      <div class="modal-card news-card" role="dialog" aria-modal="true" aria-labelledby="newsTitle">
+        <div class="shop-head news-head">
+          <b>お知らせ</b>
+          <button id="newsClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        </div>
+        <div id="newsImgWrap" class="news-img"><img id="newsImg" alt="" draggable="false" /></div>
+        <div class="news-meta"><span id="newsKind" class="news-kind"></span><span id="newsDate" class="news-date"></span></div>
+        <h3 id="newsTitle" class="news-title"></h3>
+        <div id="newsBody" class="news-body"></div>
+        <div id="newsNav" class="news-nav">
+          <button id="newsPrev" class="icon-btn news-arrow" type="button" aria-label="前のお知らせ">◀</button>
+          <div id="newsDots" class="news-dots"></div>
+          <button id="newsNext" class="icon-btn news-arrow" type="button" aria-label="次のお知らせ">▶</button>
+        </div>
+        <label id="newsHideRow" class="news-hide"><input id="newsHideToday" type="checkbox" /> 今日は表示しない</label>
+        <button id="newsOk" class="btn news-ok" type="button">閉じる</button>
+      </div>
+    </div>
+
+    <div id="stampModal" class="modal" hidden>
+      <div class="modal-card stamp-box" role="dialog" aria-modal="true" aria-labelledby="stampTitle">
+        <div class="shop-head">
+          <b id="stampTitle">スタンプ</b>
+          <span class="shop-coins">集めた <b id="stampCount">0</b></span>
+          <button id="stampClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        </div>
+        <p class="stamp-how">盤面で<b>右クリックを長押し</b>すると、セットしたスタンプが輪になって出ます。出したいスタンプの方へマウスを動かして、はなすと出せます。ほかの人の画面でも、あなたのカーソルの所に出ます</p>
+        <div class="stamp-sub"><b>セット中</b><small>押すとはずす（8こまで）</small></div>
+        <div id="stampSlots" class="stamp-slots"></div>
+        <div class="stamp-sub"><b>持っているスタンプ</b><small>押すとセット</small></div>
+        <div id="stampList" class="stamp-list"></div>
+      </div>
+    </div>
+    <!-- ガチャ: カーソルデコ・スタンプ（どちらも赤コイン30枚かジェム100で1回） -->
+    <div id="gachaModal" class="modal" hidden>
+      <div class="modal-card gacha-box" role="dialog" aria-modal="true" aria-labelledby="gachaTitle">
+        <div class="shop-head">
+          <img src="assets/ui/gacha.png" alt="" />
+          <b id="gachaTitle">ガチャ</b>
+          <span class="shop-coins"><img src="assets/ui/redcoin.png" alt="赤コイン" /><b id="gachaRed">0</b></span>
+          <span class="shop-coins"><img src="assets/ui/gem.png" alt="ジェム" /><b id="gachaGems">0</b></span>
+          <button id="gachaClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        </div>
+        <div class="gacha-list">
+          <div class="gacha-pick gacha-deco">
+            <img class="gacha-art" src="assets/ui/gacha-deco.webp?v=20261210" alt="" draggable="false" />
+            <div class="gacha-name">カーソルデコガチャ</div>
+            <button id="gachaDecoGo" class="btn btn-big" type="button">ガチャガチャへ</button>
+          </div>
+          <div class="gacha-pick gacha-stamp">
+            <img class="gacha-art" src="assets/ui/gacha-stamp.webp?v=20261210" alt="" draggable="false" />
+            <div class="gacha-name">スタンプガチャ</div>
+            <button id="gachaStampGo" class="btn btn-big" type="button">ガチャガチャへ</button>
+          </div>
+          <div class="gacha-pick gacha-plate">
+            <img class="gacha-art" src="assets/ui/gacha-plate.webp?v=20261215" alt="" draggable="false" />
+            <div class="gacha-name">名前枠ガチャ</div>
+            <button id="gachaPlateGo" class="btn btn-big" type="button">ガチャガチャへ</button>
+          </div>
+        </div>
+        <p class="gacha-note">赤コインは、みんなの注文のうち赤コインの印がある人に渡すともらえる</p>
+        <p id="gachaRates" class="gacha-note"></p>
+      </div>
+    </div>
+
+    <!-- カーソル: 集めたデコを付けかえる -->
+    <div id="cursorModal" class="modal" hidden>
+      <div class="modal-card cursor-box" role="dialog" aria-modal="true" aria-labelledby="cursorTitle">
+        <div class="shop-head">
+          <img src="assets/ui/gacha.png" alt="" />
+          <b id="cursorTitle">カーソル</b>
+          <span class="shop-coins">集めた <b id="cursorCount">0</b></span>
+          <button id="cursorClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        </div>
+        <div id="cursorPaneDeco" class="cursor-pane">
+        <p id="cursorNow" class="cursor-now"></p>
+        <div class="cursor-settings">
+          <b>設定</b>
+          <label class="cursor-setting"><input id="cursorOwn" type="checkbox" /> 自分のカーソルを変える</label>
+          <label class="cursor-setting"><input id="cursorOthersFx" type="checkbox" checked /> カーソルエフェクトON</label>
+        </div>
+        <p id="cursorSsHow" class="stamp-how" hidden></p>
+        <div id="cursorList" class="deco-list"></div>
+        <p class="gacha-note">デコはガチャで集める。付けたデコは、ほかの人の画面のあなたのカーソルに出る。「自分のカーソルを変える」をオンにすると、自分の画面のカーソルもデコになる</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 名前枠: 集めた名前枠を付けかえる（アイテムの中の3つ目） -->
+    <div id="plateModal" class="modal" hidden>
+      <div class="modal-card cursor-box" role="dialog" aria-modal="true" aria-labelledby="plateTitle">
+        <div class="shop-head">
+          <img src="assets/ui/gacha.png" alt="" />
+          <b id="plateTitle">名前枠</b>
+          <span class="shop-coins">集めた <b id="plateCount">0</b></span>
+          <button id="plateClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        </div>
+        <div class="cursor-pane">
+          <div class="plate-now"><div id="plateLive" class="plate-live-host"></div><p id="plateNow" class="cursor-now"></p></div>
+          <div id="plateList" class="deco-list plate-list"></div>
+          <p class="gacha-note">名前枠はガチャで集める。付けた名前枠は、ほかの人の画面のあなたのカーソルの名前に出る</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 設定 -->
+    <div id="settingsModal" class="modal" hidden>
+      <div class="modal-card settings-box" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="shop-head">
+          <svg class="gear-ic gear-head" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.11 9.83 L22.86 10.28 L22.86 13.72 L20.11 14.17 L19.27 16.20 L20.90 18.47 L18.47 20.90 L16.20 19.27 L14.17 20.11 L13.72 22.86 L10.28 22.86 L9.83 20.11 L7.80 19.27 L5.53 20.90 L3.10 18.47 L4.73 16.20 L3.89 14.17 L1.14 13.72 L1.14 10.28 L3.89 9.83 L4.73 7.80 L3.10 5.53 L5.53 3.10 L7.80 4.73 L9.83 3.89 L10.28 1.14 L13.72 1.14 L14.17 3.89 L16.20 4.73 L18.47 3.10 L20.90 5.53 L19.27 7.80 Z" /><circle cx="12" cy="12" r="3.4" /></svg>
+          <b id="settingsTitle">設定</b>
+          <button id="settingsClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        </div>
+        <div class="settings-group">
+          <b>カーソル</b>
+          <label class="settings-row"><span>自分のカーソルを変える</span><input id="setOwnCursor" type="checkbox" /></label>
+          <label class="settings-row"><span>カーソルエフェクトON</span><input id="setCursorFx" type="checkbox" checked /></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ガチャガチャ（3D）: 画面いっぱい。回すと中のカプセルが動いて1個出てくる -->
+    <div id="gachaStage" class="gacha-stage" hidden>
+      <div id="gachaStage3d" class="gs-3d"></div>
+      <div class="gs-head">
+        <b id="gsTitle">カーソルデコガチャ</b>
+        <span class="shop-coins"><img src="assets/ui/redcoin.png" alt="赤コイン" /><b id="gsRed">0</b></span>
+        <span class="shop-coins"><img src="assets/ui/gem.png" alt="ジェム" /><b id="gsGems">0</b></span>
+      </div>
+      <button id="gsClose" class="icon-btn gs-close" type="button" title="閉じる">×</button>
+      <p id="gsLoading" class="gs-loading">ガチャガチャを用意しています…</p>
+      <div id="gsBtns" class="gs-btns" hidden>
+        <button id="gsSpinRed" class="btn btn-big gacha-spin" type="button"><img src="assets/ui/redcoin.png" alt="" />30コインで回す</button>
+        <button id="gsSpinGem" class="btn btn-big gacha-spin gacha-gem" type="button"><img src="assets/ui/gem.png" alt="" />100ジェムで回す</button>
+      </div>
+      <p id="gsTap" class="gs-tap" hidden>タップで早送り</p>
+      <div id="gachaResult" class="gs-result" hidden>
+        <div class="gacha-rank"><b id="gachaRank">C</b><span id="gachaRankName"></span></div>
+        <img id="gachaGot" alt="" draggable="false" />
+        <div id="gachaGotStamp" class="gacha-got-stamp" hidden></div>
+        <div id="gachaGotPlate" class="gacha-got-plate" hidden></div>
+        <div id="gachaGotName" class="gacha-got-name"></div>
+        <div id="gachaGotNote" class="gacha-got-note"></div>
+        <div class="gacha-got-btns">
+          <button id="gachaWear" class="btn btn-big" type="button">いま付ける</button>
+          <button id="gachaOk" class="btn btn-sub" type="button">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="shopModal" class="modal" hidden>
+      <div class="modal-card shop-card-box" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+        <div class="shop-head">
+          <img src="assets/ui/shop.png" alt="" />
+          <b id="shopTitle">みんなのショップ</b>
+          <span class="shop-coins"><img src="assets/ui/coin.png" alt="コイン" /><b id="shopCoins">0</b></span>
+          <button id="shopClose" class="icon-btn book-close" type="button" title="閉じる">×</button>
+        </div>
+        <div class="shop-tabs">
+          <button id="shopTabBuy" class="shop-tab on" type="button">買う</button>
+          <button id="shopTabSell" class="shop-tab" type="button">出品する</button>
+        </div>
+        <div id="shopBuyPane">
+          <p class="shop-note">ほかの人が出品した物が10個並びます。<span id="shopClock"></span></p>
+          <div id="shopOffers" class="shop-grid"></div>
+        </div>
+        <div id="shopSellPane" hidden>
+          <p class="shop-note">出品の木枠 <b id="shopMineCount">0 / 5</b>。下の倉庫の物を、空いている箱へドラッグして入れると出品できます（木枠は横にドラッグでスライド）</p>
+          <div id="shopFrame" class="shop-frame"><div id="shopBoxes" class="shop-boxes"></div></div>
+          <p class="shop-note">倉庫（発生器・プレゼント箱は出品できません。盤面の物は、先に倉庫へ入れてください）</p>
+          <div id="shopStore" class="shop-store"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="debug" class="debug" hidden>
+      <button data-dbg="xp">経験値+50</button>
+      <button data-dbg="energy">エネルギー満タン</button>
+      <button data-dbg="stamps">スタンプ全部</button>
+      <button data-dbg="mail">メールが届く</button>
+      <button data-dbg="banner">お知らせの帯</button>
+      <button data-dbg="news">お知らせ画面</button>
+      <button data-dbg="xmasOn">クリスマス開始</button>
+      <button data-dbg="xmasOff">クリスマス終了</button>
+      <button data-dbg="vipOn">VIPにする</button>
+      <button data-dbg="vipOff">VIPやめる</button>
+      <button data-dbg="reset">最初から</button>
+    </div>
+
+    <!-- 商店街復興ストーリー画面（PixiJS 2:1 アイソメトリック空間・全バラバラ素材） -->
+    <div id="storyView" class="story-view" hidden>
+      <!-- 100% フルスクリーンの PixiJS アイソメトリックキャンバス -->
+      <div id="storyIsoHost" class="story-iso-host"></div>
+
+      <!-- 上部フローティング HUD（マージ画面と同じテイスト） -->
+      <div class="story-hud-top">
+        <div class="story-hud-left">
+          <button id="storyClose" class="pill story-pill-btn" type="button">← マージ盤面</button>
+          <div class="pill story-prog-pill">
+            <b id="storyChapterTitle">ストーリー1</b>
+            <span class="story-prog-wrap">
+              <span class="story-prog-bar"><i id="storyProgressFill"></i></span>
+              <span id="storyGift50" class="story-prog-gift gift-50" title="50% プレゼント" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18">
+                  <path class="gift-bow" d="M12 7C9.8 7 8 5.8 8 4.4C8 3.2 9 2.4 10.2 2.8C11.2 3.1 11.7 4.4 12 5.6C12.3 4.4 12.8 3.1 13.8 2.8C15 2.4 16 3.2 16 4.4C16 5.8 14.2 7 12 7Z" fill="#ffd94a" stroke="#4a2b17" stroke-width="1.6" stroke-linejoin="round"/>
+                  <rect class="gift-lid" x="3" y="7" width="18" height="4.5" rx="1.4" fill="#46b8ff" stroke="#4a2b17" stroke-width="1.6"/>
+                  <rect x="4.5" y="11.5" width="15" height="9.5" rx="1.5" fill="#2b95eb" stroke="#4a2b17" stroke-width="1.6"/>
+                  <rect class="gift-band" x="10.2" y="7" width="3.6" height="14" fill="#ffd94a" stroke="#4a2b17" stroke-width="1.3"/>
+                </svg>
+              </span>
+              <span id="storyGift100" class="story-prog-gift gift-100" title="100% プレゼント" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20">
+                  <path class="gift-bow" d="M12 7C9.6 7 7.6 5.7 7.6 4.2C7.6 2.9 8.8 2.1 10.1 2.6C11.1 3 11.7 4.3 12 5.6C12.3 4.3 12.9 3 13.9 2.6C15.2 2.1 16.4 2.9 16.4 4.2C16.4 5.7 14.4 7 12 7Z" fill="#ffe46b" stroke="#4a2b17" stroke-width="1.6" stroke-linejoin="round"/>
+                  <rect class="gift-lid" x="3" y="7" width="18" height="4.5" rx="1.4" fill="#ff5a8a" stroke="#4a2b17" stroke-width="1.6"/>
+                  <rect x="4.5" y="11.5" width="15" height="9.5" rx="1.5" fill="#e63768" stroke="#4a2b17" stroke-width="1.6"/>
+                  <rect class="gift-band" x="10.2" y="7" width="3.6" height="14" fill="#ffe46b" stroke="#4a2b17" stroke-width="1.3"/>
+                </svg>
+              </span>
+            </span>
+            <small id="storyProgressText">0%</small>
+          </div>
+        </div>
+        <div class="story-hud-right">
+          <div class="pill"><img src="assets/ui/coin.png" alt="" class="ic" /><b id="storyCoins">0</b></div>
+          <div class="pill"><img src="assets/ui/gem.png" alt="" class="ic" /><b id="storyGems">0</b></div>
+          <button id="storyResetBtn" class="pill story-pill-warn" type="button" hidden>↺ 最初</button>
+        </div>
+      </div>
+
+      <div id="storyPreviewBadge" class="story-preview-chip" hidden>コイン無限・確認モード　ドラッグ移動／ホイール拡大</div>
+
+      <!-- 左下：ストーリーを次に進めるボタン（必要なコインだけ表示） -->
+      <button id="storyMemoBtn" class="story-fab-memo" type="button" title="ストーリーをすすめる">
+        <img src="assets/ui/coin.png" alt="" />
+        <span id="storyNextCost">すすめる</span>
+        <span id="storyMemoBadge" class="story-badge" hidden>1</span>
+      </button>
+
+      <!-- 右下：現在エリア・導入再生ボタン -->
+      <div class="story-fab-right">
+        <button id="storyFitBtn" class="story-fab-mini" type="button" title="今のエリアへ戻る">🗺</button>
+        <button id="storyReplayIntro" class="story-fab-mini" type="button" title="導入ストーリーを見る">🎬</button>
+      </div>
+
+      <!-- 最下部：ゴシップハーバー／ガーデンスケープ風のコンパクト3択丸ピッカー -->
+      <div id="storyPicker" class="story-picker" hidden>
+        <div id="storyPickLabel" class="pick-float-label"></div>
+        <div class="pick-bar">
+          <button id="storyPickCancel" class="pick-act-btn cancel" type="button" title="キャンセル">✕</button>
+          <div id="storyPickChoices" class="pick-bubbles"></div>
+          <button id="storyPickConfirm" class="pick-act-btn ok" type="button" title="決定">✓</button>
+        </div>
+      </div>
+
+      <!-- 立ち絵付きビジュアルノベル会話 -->
+      <div id="storyDialog" class="story-dialog" hidden>
+        <button id="storySkip" class="story-skip" type="button">スキップ ≫</button>
+        <div class="dlg-portraits">
+          <div id="dlgLeft" class="dlg-portrait left" hidden><img id="dlgLeftImg" alt="" /></div>
+          <div id="dlgRight" class="dlg-portrait right" hidden><img id="dlgRightImg" alt="" /></div>
+        </div>
+        <div class="dlg-box">
+          <div id="dlgName" class="dlg-name"></div>
+          <div id="dlgText" class="dlg-text"></div>
+          <div class="dlg-foot">
+            <span id="dlgCount"></span>
+            <span class="dlg-next">タップ / クリックでつぎへ ▼</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- チャプタークリア報酬モーダル -->
+      <div id="storyRewardModal" class="modal award-scene" data-award="story" role="dialog" aria-modal="true" aria-labelledby="storyRewardTitle" hidden>
+        <div class="modal-card story-reward-card">
+          <img id="storyClearLogo" class="story-clear-logo" src="assets/ui/reward-story.webp" alt="ストーリークリア" width="840" height="173" hidden />
+          <img id="storyRewardLogo" class="story-reward-logo" src="assets/ui/story-half-reward.webp" alt="ストーリー中間報酬" hidden />
+          <img class="story-reward-chara" src="assets/story/reina_smile.png?v=3" alt="レイナ" />
+          <div id="storyRewardTitle" class="lu-title">第1章 クリア！</div>
+          <div id="storyRewardSub" class="story-reward-sub"></div>
+          <div class="reward-grid">
+            <div id="rwXpBox" class="reward-item"><img src="assets/ui/xp.png" alt="経験値" /><span>経験値</span><b id="rwXp">+100</b></div>
+            <div class="reward-item"><img src="assets/ui/energy.png" alt="スタミナ" /><span id="rwEnergyLabel">スタミナ</span><b id="rwEnergy">+50</b></div>
+            <div id="rwGemsBox" class="reward-item"><img src="assets/ui/gem.png" alt="ジェム" /><span>ジェム</span><b id="rwGems">+30</b></div>
+            <div id="rwPartBox" class="reward-item" hidden><img id="rwPartImg" alt="発生器の部品" /><span id="rwPartName">部品</span><b>+1</b></div>
+            <div id="rwGiftBox" class="reward-item" hidden><img id="rwGiftImg" alt="プレゼント" /><span id="rwGiftName">プレゼント</span><b>+1</b></div>
+          </div>
+          <button id="storyRewardClose" class="btn btn-big" type="button">やったー！受け取る</button>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>
