@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="マージ管理" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>みんなでマージ 管理</title>
+    <link rel="manifest" href="./admin-manifest.json" />
+    <link rel="apple-touch-icon" href="./assets/ui/admin-icon.png" />
+    <link rel="icon" type="image/png" href="./assets/ui/admin-icon.png" />
+    <script type="module" crossorigin src="./assets/admin-BNKVrZaJ.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-P2Xu9kJm.js">
+    <link rel="modulepreload" crossorigin href="./assets/server-code-DTdidm-X.js">
+    <link rel="stylesheet" crossorigin href="./assets/admin-DDb1LwQI.css">
+  </head>
+  <body>
+    <!-- ロック（ログイン）画面 -->
+    <main id="loginView" class="login-view">
+      <div class="login-card">
+        <img class="login-icon" src="./assets/ui/admin-icon.png" alt="" />
+        <h1>みんなでマージ 管理</h1>
+        <p class="muted">管理人専用のスマホアプリです</p>
+
+        <div class="field">
+          <label for="loginServer">接続先（招待リンク・サーバーコード・URL）</label>
+          <input id="loginServer" type="text" placeholder="招待リンクやサーバーコードを貼り付け" autocomplete="off" spellcheck="false" />
+          <small id="loginServerHint" class="hint"></small>
+        </div>
+
+        <div class="field">
+          <label for="loginPass">管理人パスワード</label>
+          <input id="loginPass" type="password" placeholder="パスワードを入力" autocomplete="current-password" />
+        </div>
+
+        <p id="loginErr" class="err-msg" hidden></p>
+        <button id="loginBtn" class="btn btn-primary btn-block" type="button">ログイン</button>
+      </div>
+    </main>
+
+    <!-- メイン管理アプリ -->
+    <div id="appView" class="app-view" hidden>
+      <header class="app-head">
+        <div class="head-left">
+          <span id="connDot" class="dot online"></span>
+          <div>
+            <div id="headTitle" class="head-title">みんなでマージ</div>
+            <div id="headSub" class="head-sub">接続中…</div>
+          </div>
+        </div>
+        <button id="refreshBtn" class="icon-btn" type="button" title="更新">↻</button>
+      </header>
+
+      <div id="maintBanner" class="maint-banner" hidden>
+        ⚠ メンテナンス中：一般プレイヤーは入室できません
+      </div>
+
+      <main class="app-body">
+        <!-- タブ1: ホーム -->
+        <section id="tabHome" class="tab-panel">
+          <div class="stat-grid">
+            <div class="stat-card accent-green">
+              <div class="stat-label">今遊んでいる</div>
+              <div id="stOnline" class="stat-val">-</div>
+            </div>
+            <div class="stat-card accent-blue">
+              <div class="stat-label">登録プレイヤー</div>
+              <div id="stTotal" class="stat-val">-</div>
+            </div>
+            <div class="stat-card accent-red">
+              <div class="stat-label">利用制限中</div>
+              <div id="stBanned" class="stat-val">-</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>メンテナンス切替</h2>
+              <span id="maintBadge" class="pill pill-ok">通常稼働中</span>
+            </div>
+            <div class="field">
+              <label for="maintMsg">メンテナンス時の案内メッセージ</label>
+              <input id="maintMsg" type="text" maxlength="160" placeholder="ただいまメンテナンス中です。しばらくお待ちください" />
+            </div>
+            <label class="check-row">
+              <input id="maintKick" type="checkbox" checked />
+              <span>ONにするとき、今遊んでいる人にも退室してもらう</span>
+            </label>
+            <div class="btn-row">
+              <button id="maintToggleBtn" class="btn btn-warn btn-block" type="button">メンテナンスを開始する</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>サーバー状態</h2>
+              <button id="saveNowBtn" class="btn btn-sm btn-sub" type="button">今すぐ保存</button>
+            </div>
+            <dl class="kv-list">
+              <div><dt>稼働時間</dt><dd id="svUptime">-</dd></div>
+              <div><dt>最終セーブ</dt><dd id="svSaved">-</dd></div>
+              <div><dt>メモリ使用量</dt><dd id="svMem">-</dd></div>
+              <div><dt>ショップ出品数</dt><dd id="svShop">-</dd></div>
+              <div><dt>Stripe課金</dt><dd id="svStripe">-</dd></div>
+              <div><dt>本番売上合計</dt><dd id="svSales">-</dd></div>
+            </dl>
+          </div>
+
+          <div id="purchaseCard" class="card" hidden>
+            <div class="card-head">
+              <h2>最近のジェム購入履歴</h2>
+              <small id="purchaseCount" class="muted"></small>
+            </div>
+            <ul id="purchaseList" class="log-list"></ul>
+          </div>
+
+          <div id="inviteCard" class="card" hidden>
+            <div class="card-head">
+              <h2>友達招待履歴（不正チェック）</h2>
+              <small id="inviteAlertBadge" class="muted"></small>
+            </div>
+            <ul id="inviteList" class="log-list"></ul>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>最新ログ</h2>
+              <small class="muted">直近50件</small>
+            </div>
+            <ul id="logList" class="log-list"></ul>
+          </div>
+        </section>
+
+        <!-- タブ2: プレイヤー -->
+        <section id="tabPlayers" class="tab-panel" hidden>
+          <div class="search-bar">
+            <input id="playerSearch" type="search" placeholder="プレイヤー名で検索…" />
+          </div>
+          <div class="filter-pills">
+            <button class="fpill active" data-filter="all" type="button">全員</button>
+            <button class="fpill" data-filter="online" type="button">オンライン</button>
+            <button class="fpill" data-filter="banned" type="button">制限中</button>
+          </div>
+          <div id="playerList" class="player-list"></div>
+        </section>
+
+        <!-- タブ3: メール・通知 -->
+        <section id="tabMail" class="tab-panel" hidden>
+          <div class="card">
+            <div class="card-head">
+              <h2>メール・プレゼント送信</h2>
+              <small class="muted">オフラインの人にも届きます</small>
+            </div>
+
+            <div class="field">
+              <label>宛先</label>
+              <div class="seg-row">
+                <button id="toAllBtn" class="seg active" type="button">全員に送る</button>
+                <button id="toPickBtn" class="seg" type="button">特定の人に送る</button>
+              </div>
+              <div id="toPickWrap" hidden>
+                <input id="mailToInput" type="text" placeholder="名前を入力（、区切りで複数OK）" />
+                <div id="mailQuickPicks" class="quick-picks"></div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>よく使うひな形</label>
+              <div class="tpl-row">
+                <button class="chip" data-tpl="sorry" type="button">おわび補填</button>
+                <button class="chip" data-tpl="maint" type="button">メンテお礼</button>
+                <button class="chip" data-tpl="gift" type="button">プレゼント配布</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="mailTitle">件名（最大40文字）</label>
+              <input id="mailTitle" type="text" maxlength="40" placeholder="例：アップデートのお礼" />
+            </div>
+
+            <div class="field">
+              <label for="mailText">本文（最大400文字）</label>
+              <textarea id="mailText" rows="4" maxlength="400" placeholder="みんなへのメッセージを入力"></textarea>
+            </div>
+
+            <div class="field">
+              <label>添付プレゼント（空欄ならなし）</label>
+              <div class="gift-grid">
+                <label class="gift-box">
+                  <span>💎 ジェム</span>
+                  <input id="giftGems" type="number" inputmode="numeric" min="0" max="1000000" placeholder="0" />
+                </label>
+                <label class="gift-box">
+                  <span>⚡ スタミナ</span>
+                  <input id="giftEnergy" type="number" inputmode="numeric" min="0" max="1000000" placeholder="0" />
+                </label>
+                <label class="gift-box">
+                  <span>🪙 コイン</span>
+                  <input id="giftCoins" type="number" inputmode="numeric" min="0" max="1000000" placeholder="0" />
+                </label>
+                <label class="gift-box">
+                  <span>🔴 赤コイン</span>
+                  <input id="giftRed" type="number" inputmode="numeric" min="0" max="1000000" placeholder="0" />
+                </label>
+                <label class="gift-box">
+                  <span>🍰 ザーンのコイン</span>
+                  <input id="giftKz" type="number" inputmode="numeric" min="0" max="1000000" placeholder="0" />
+                </label>
+              </div>
+            </div>
+
+            <button id="sendMailBtn" class="btn btn-primary btn-block" type="button">メールを送信する</button>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>いま遊んでいる人へ即時お知らせ</h2>
+            </div>
+            <p class="muted small">今オンラインの人の画面に、すぐ通知メッセージを表示します（メンテ前の予告などに便利）。</p>
+            <div class="field">
+              <input id="noticeText" type="text" maxlength="160" placeholder="例：あと5分でメンテナンスを始めます！" />
+            </div>
+            <button id="sendNoticeBtn" class="btn btn-sub btn-block" type="button">オンライン全員にすぐ通知</button>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>お知らせの帯（出しっぱなし）</h2>
+              <span id="bannerBadge" class="pill pill-ok">出していない</span>
+            </div>
+            <p class="muted small">ゲーム画面の上に出し続けます。あとから入った人にも出ます。見た人は「×」で自分の画面からだけ消せます（文を変えると、消した人にもまた出ます）。</p>
+            <div class="field">
+              <input id="bannerText" type="text" maxlength="160" placeholder="例：12月20日 22時〜23時はメンテナンスです" />
+            </div>
+            <div class="btn-row">
+              <button id="bannerSetBtn" class="btn btn-warn btn-block" type="button">帯を出す</button>
+              <button id="bannerClearBtn" class="btn btn-sub btn-block" type="button" hidden>帯を消す</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- タブ: ゲームを開いたときのお知らせ（画像つき） -->
+        <section id="tabNews" class="tab-panel" hidden>
+          <div class="card">
+            <div class="card-head">
+              <h2>ゲームを開いたときのお知らせ</h2>
+            </div>
+            <p class="muted small">ゲームを開いた人に、画像つきの小窓で出します。上から順に出ます。期間を決めると、その間だけ出ます。見た人は「今日は表示しない」にチェックすると、その日は出なくなります（新しいお知らせを足すと、また出ます）。</p>
+            <button id="newsNewBtn" class="btn btn-primary btn-block" type="button">＋ 新しいお知らせを作る</button>
+            <div id="newsList" class="news-list"></div>
+          </div>
+
+          <div id="newsEditor" class="card" hidden>
+            <div class="card-head">
+              <h2 id="newsEdHead">新しいお知らせ</h2>
+            </div>
+            <div class="field">
+              <label>札の種類</label>
+              <div class="news-kinds">
+                <button type="button" class="news-kind-btn k-event" data-kind="event">イベント</button>
+                <button type="button" class="news-kind-btn k-update" data-kind="update">アップデート</button>
+                <button type="button" class="news-kind-btn k-info" data-kind="info">お知らせ</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="newsTitleIn">題名（40文字まで）</label>
+              <input id="newsTitleIn" type="text" maxlength="40" placeholder="例：クリスマスイベントが始まります！" />
+            </div>
+            <div class="field">
+              <label for="newsBodyIn">本文（1000文字まで）</label>
+              <textarea id="newsBodyIn" rows="6" maxlength="1000" placeholder="例：12月20日から、クリスマスの特別な注文が届きます！"></textarea>
+            </div>
+            <div class="field">
+              <label>画像（なくてもよい。横長 16:9 がきれいに出ます）</label>
+              <div id="newsImgBox" class="news-img-box" hidden><img id="newsImgPrev" alt="" /></div>
+              <div class="btn-row">
+                <label class="btn btn-sub btn-block news-file-btn">画像を選ぶ<input id="newsImgFile" type="file" accept="image/*" hidden /></label>
+                <button id="newsImgClear" class="btn btn-sub btn-block" type="button" hidden>画像を外す</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="newsStartIn">出し始め（空ならすぐ）</label>
+              <input id="newsStartIn" type="datetime-local" />
+            </div>
+            <div class="field">
+              <label for="newsEndIn">出し終わり（空ならずっと）</label>
+              <input id="newsEndIn" type="datetime-local" />
+            </div>
+            <div class="btn-row">
+              <button id="newsPreviewBtn" class="btn btn-sub btn-block" type="button">ゲームでの見え方</button>
+              <button id="newsSaveBtn" class="btn btn-primary btn-block" type="button">保存して出す</button>
+            </div>
+            <button id="newsCancelBtn" class="btn btn-sub btn-block news-cancel" type="button">やめる</button>
+          </div>
+        </section>
+
+        <!-- タブ4: 設定 -->
+        <section id="tabSettings" class="tab-panel" hidden>
+          <div class="card">
+            <h2>接続先サーバー</h2>
+            <p class="muted small">サーバーコードや招待リンクを一度登録しておけば、パソコン側を再起動しても自動で繋がり直します。</p>
+            <div class="field">
+              <label for="setServerInput">招待リンク / サーバーコード / 直接URL</label>
+              <input id="setServerInput" type="text" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="kv-single">
+              <span>現在の接続先：</span>
+              <code id="setResolvedUrl">-</code>
+            </div>
+            <button id="setServerSave" class="btn btn-primary btn-block" type="button">接続先を保存して再接続</button>
+          </div>
+
+          <div class="card">
+            <h2>iPhoneのホーム画面に追加する手順</h2>
+            <ol class="guide-list">
+              <li>この画面を <b>Safari</b> で開きます</li>
+              <li>画面下の <b>共有ボタン（□に↑）</b> をタップ</li>
+              <li><b>「ホーム画面に追加」</b> を選んで「追加」</li>
+              <li>次からはアイコンをタップするだけで、普通のアプリと同じように開けます</li>
+            </ol>
+          </div>
+
+          <div class="card">
+            <button id="logoutBtn" class="btn btn-danger btn-block" type="button">ログアウト</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- 下部タブバー（iPhoneアプリ風・4タブ） -->
+      <nav class="tab-bar tab-bar-5" aria-label="メニュー">
+        <button class="tab-btn active" data-tab="Home" type="button">
+          <span class="tab-ic">🏠</span><span>ホーム</span>
+        </button>
+        <button class="tab-btn" data-tab="Players" type="button">
+          <span class="tab-ic">👥</span><span>プレイヤー</span>
+        </button>
+        <button class="tab-btn" data-tab="Mail" type="button">
+          <span class="tab-ic">💌</span><span>メール</span>
+        </button>
+        <button class="tab-btn" data-tab="News" type="button">
+          <span class="tab-ic">📰</span><span>お知らせ</span>
+        </button>
+        <button class="tab-btn" data-tab="Settings" type="button">
+          <span class="tab-ic">⚙️</span><span>設定</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- お知らせ：ゲームでの見え方（ゲームの小窓と同じ形） -->
+    <div id="newsPv" class="npv-bg" hidden>
+      <div class="npv-card">
+        <button id="newsPvClose" class="npv-x" type="button" aria-label="閉じる">×</button>
+        <div class="npv-head">お知らせ</div>
+        <div id="newsPvImgWrap" class="npv-img"><img id="newsPvImg" alt="" /></div>
+        <div class="npv-meta"><span id="newsPvKind" class="npv-kind"></span><span id="newsPvDate" class="npv-date"></span></div>
+        <h3 id="newsPvTitle" class="npv-title"></h3>
+        <div id="newsPvBody" class="npv-body"></div>
+        <label class="npv-hide"><input type="checkbox" disabled /> 今日は表示しない</label>
+        <div class="npv-ok">閉じる</div>
+      </div>
+    </div>
+
+    <!-- プレイヤー詳細ボトムシート -->
+    <div id="sheetBg" class="sheet-bg" hidden>
+      <div class="sheet" role="dialog" aria-modal="true">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-title-row">
+              <span id="shDot" class="dot"></span>
+              <h3 id="shName">プレイヤー</h3>
+              <span id="shBanBadge" class="pill pill-danger" hidden>制限中</span>
+              <span id="shVipBadge" class="pill pill-vip" hidden>VIP</span>
+            </div>
+            <div id="shSub" class="muted small"></div>
+          </div>
+          <button id="shClose" class="icon-btn" type="button">×</button>
+        </div>
+        <div id="shBody" class="sheet-body"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+
+  </body>
+</html>
