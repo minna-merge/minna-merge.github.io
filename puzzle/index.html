@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#f9c7ca">
+<title>レイナの花よりパズル｜みんなでマージ</title>
+<link rel="icon" href="./art/bloom.webp">
+  <script type="module" crossorigin src="./assets/index-Dz8xxVwM.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CvJy5YCA.css">
+</head>
+<body>
+<div class="scenery"></div>
+<div id="petals" aria-hidden="true"></div>
+<main id="app">
+  <header>
+    <div class="wallet" aria-label="やる気ポイント"><img src="./art/maxstar.webp" alt="やる気ポイント"><b id="points">0</b></div>
+    <div class="wallet" aria-label="コイン"><img src="./art/coin.webp" alt="コイン"><b id="balance">200</b></div>
+    <button id="pause" class="circle" aria-label="メニュー"><i></i><i></i></button>
+  </header>
+  <div id="stage">
+    <section class="info">
+      <div class="hero">
+        <img id="reina" src="./art/smile.webp" alt="レイナ">
+        <div id="ribbon" class="ribbon"><span>ステージ <b id="level">1</b></span></div>
+      </div>
+      <div class="card">
+        <div class="moves"><div class="tag">のこり手数</div><b id="left">14</b></div>
+        <div class="order"><div class="tag">目標</div><div id="targets"></div></div>
+      </div>
+    </section>
+    <section class="board">
+      <div id="tray">
+        <canvas id="board" tabindex="0" aria-label="パズル盤。隣へスワイプ、または2つを順にタップ。矢印キーとEnterでも操作できます"></canvas>
+      </div>
+      <img class="flower a" src="./art/bloom.webp" alt="">
+      <img class="flower b" src="./art/bloom.webp" alt="">
+      <div id="call" role="status"></div>
+    </section>
+    <section class="tools" aria-label="お助けアイテム">
+      <button data-tool="hammer" title="ハンマー"><img src="./art/hammer.webp" alt=""><span></span></button>
+      <button data-tool="rainbow" class="own" title="虹のキャンディ"><img src="./art/rainbow.webp" alt=""><span></span></button>
+      <button data-tool="moves" class="own" title="手数＋5"><img src="./art/plus5.webp" alt=""><span></span></button>
+    </section>
+  </div>
+  <div id="tip" role="status"></div>
+</main>
+<canvas id="fx" aria-hidden="true"></canvas>
+<dialog id="modal"></dialog>
+</body>
+</html>
